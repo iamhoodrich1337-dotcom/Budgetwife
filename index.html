@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мой бюджет</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#e2557f">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff4f1;--card:#ffffff;--ink:#4a2c3d;--mute:#8d7482;--acc:#e2557f;--acc2:#ffd9e3;--ok:#3f9b72;--bad:#d2473f;--line:#f1dde3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1b24;--card:#3a2630;--ink:#fbe9ef;--mute:#c4a6b3;--acc:#ff7da1;--acc2:#5a3445;--line:#4f3441}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;font-size:16px;line-height:1.5;padding-bottom:84px}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:8px 0 2px;font-weight:800}
+h2{font-size:19px;margin:0 0 8px;font-weight:800}
+p{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin:12px 0;border:1px solid var(--line)}
+.big{font-size:34px;font-weight:800;color:var(--acc)}
+label{display:block;font-weight:600;margin-top:12px}
+input,select{width:100%;font:inherit;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:13px 16px;background:var(--acc);color:#fff;width:100%;margin-top:12px}
+button.ghost{background:var(--acc2);color:var(--ink);width:auto;padding:8px 12px;margin:0;font-size:13px;flex:0 0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;color:var(--mute);border-radius:0;margin:0;padding:10px 2px;font-size:12px;font-weight:600}
+nav button.on{color:var(--acc);font-weight:800}
+nav span{display:block;font-size:22px}
+.bar{height:10px;background:var(--acc2);border-radius:9px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.bar i.over{background:var(--bad)}
+.cat{margin:14px 0}
+.cat b{display:flex;justify-content:space-between}
+.exp{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.exp:last-child{border:0}
+.tip{background:var(--acc2);border-radius:14px;padding:12px;margin:10px 0;font-size:15px}
+.hide{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{width:auto;margin:0;padding:8px 12px;font-size:14px;background:var(--acc2);color:var(--ink)}
+.chips button.on{background:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const CATS=[
+ {k:'food',n:'Еда',e:'🍓',p:.40,h:'Продукты, Самокат, готовая еда'},
+ {k:'home',n:'Дом и быт',e:'🏠',p:.10,h:'Бытовая химия, мелочи для квартиры, ремонт'},
+ {k:'things',n:'Вещи',e:'👗',p:.12,h:'Одежда, обувь, косметика'},
+ {k:'fun',n:'Радости',e:'🎬',p:.10,h:'Кафе, кино, встречи, подарки'},
+ {k:'health',n:'Здоровье',e:'💊',p:.08,h:'Аптека, врач, спорт'},
+ {k:'save',n:'Подушка',e:'🐷',p:.15,h:'Откладываем в первую очередь'},
+ {k:'misc',n:'Непредвиденное',e:'🎈',p:.05,h:'Если что-то случилось'}
+];
+const MENU=[
+ ['Овсянка с бананом и мёдом','Гречка с курицей и овощами','Омлет с сыром и салатом'],
+ ['Сырники со сметаной','Суп овощной с хлебом','Паста с томатным соусом и сыром'],
+ ['Яичница с помидорами и тостом','Рис с индейкой и огурцами','Запечённая картошка с курицей'],
+ ['Йогурт с мюсли и фруктами','Борщ со сметаной','Гречка с грибами и салатом'],
+ ['Творог с ягодами','Макароны с фаршем','Рыба (минтай/хек) с рисом и овощами'],
+ ['Бутерброды с сыром и яйцом','Куриный суп с лапшой','Овощное рагу с яйцом'],
+ ['Блины или оладьи','Плов с курицей','Свободный ужин: что осталось в холодильнике']
+];
+const LIST=[
+ ['Крупы (гречка, рис, овсянка), макароны','~350 ₽'],['Курица / индейка 1,5 кг','~600 ₽'],['Яйца 20 шт','~250 ₽'],
+ ['Молочка: молоко, творог, сметана, сыр','~700 ₽'],['Овощи: картошка, морковь, лук, капуста, помидоры, огурцы','~700 ₽'],
+ ['Фрукты: бананы, яблоки','~400 ₽'],['Хлеб, масло, чай/кофе','~400 ₽']];
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+let S={income:'',rent:'',comm:'',other:'',people:1,exp:[],tab:'home',chat:[],code:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('budget')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('budget',JSON.stringify(S))}catch(e){}};
+const num=v=>Math.max(0,+v||0);
+function plan(){
+ const inc=num(S.income),fixed=num(S.rent)+num(S.comm)+num(S.other),free=inc-fixed;
+ const d=new Date(),days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+ const cats=CATS.map(c=>({...c,sum:Math.max(0,Math.round(free*c.p/10)*10)}));
+ return{inc,fixed,free,days,cats,left:days-d.getDate()+1,mk:d.getFullYear()+'-'+d.getMonth()};
+}
+function monthExp(){const m=new Date();return S.exp.filter(e=>{const x=new Date(e.d);return x.getMonth()==m.getMonth()&&x.getFullYear()==m.getFullYear()})}
+function spent(k){return monthExp().filter(e=>e.c==k).reduce((a,e)=>a+e.a,0)}
+function todaySpent(){const t=new Date().toDateString();return S.exp.filter(e=>new Date(e.d).toDateString()==t).reduce((a,e)=>a+e.a,0)}
+function setF(k,v){S[k]=v;save()}
+function idk(k,v){S[k]=v;save();render()}
+function tab(t){S.tab=t;save();ping('open_tab',{tab:t});render()}
+function addExp(){
+ const a=num($('#ea').value);if(!a){$('#ea').focus();return}
+ const x={a,c:$('#ec').value,n:$('#en').value,d:Date.now()};S.exp.unshift(x);save();ping('expense_add',x);render();
+}
+function del(i){const x=S.exp.splice(i,1)[0];save();ping('expense_del',x);render()}
+function render(){
+ const P=plan(),T=S.tab;
+ if(!S.code){$('#nav').innerHTML='';$('#app').innerHTML=`<h1>Привет! 🌸</h1><div class="card"><p>Это ваш общий семейный бюджет. Муж видит твои траты, записи в дневнике и вопросы помощнику. Ничего скрытого нет.</p><label>Код от мужа</label><input id="cd" placeholder="введи код"><div id="ce" class="mute"></div><button onclick="login()">Войти</button></div>`;return}
+ $('#nav').innerHTML=[['home','🌸','План'],['diary','📒','Дневник'],['menu','🍽️','Меню'],['chat','🤖','Помощник'],['help','💡','Советы'],['set','⚙️','Деньги']]
+  .map(x=>`<button class="${T==x[0]?'on':''}" onclick="tab('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('');
+ let h='';
+ if(T=='set'){
+  h=`<h1>Мои деньги 💰</h1><p class="mute">Впиши, сколько денег у тебя на месяц. Если чего-то не знаешь — нажми «Не знаю», я подставлю разумную цифру.</p>
+  <div class="card"><label>Сколько денег на этот месяц, ₽</label><input type="number" inputmode="numeric" value="${S.income}" oninput="setF('income',this.value)" placeholder="например, 60000">
+  <p class="mute">Всё, что у тебя есть: зарплата, пособия, подарки.</p>
+  <label>Квартира: аренда или ипотека, ₽</label><div class="row"><input type="number" inputmode="numeric" id="r" value="${S.rent}" oninput="setF('rent',this.value)" placeholder="0 если своё жильё"><button class="ghost" onclick="idk('rent',Math.round(num(S.income)*.3))">Не знаю</button></div>
+  <label>Коммуналка и интернет, ₽</label><div class="row"><input type="number" inputmode="numeric" value="${S.comm}" oninput="setF('comm',this.value)" placeholder="например, 5000"><button class="ghost" onclick="idk('comm',5000)">Не знаю</button></div>
+  <label>Связь, транспорт, подписки, ₽</label><div class="row"><input type="number" inputmode="numeric" value="${S.other}" oninput="setF('other',this.value)" placeholder="например, 3000"><button class="ghost" onclick="idk('other',3000)">Не знаю</button></div>
+  <label>Сколько человек питается дома</label><select onchange="setF('people',this.value)">${[1,2,3,4].map(n=>`<option ${S.people==n?'selected':''}>${n}</option>`).join('')}</select>
+  <button onclick="tab('home')">Посчитать мой месяц</button></div>`;
+ }else if(T=='home'){
+  if(!P.inc){h=`<h1>Привет! 🌸</h1><div class="card"><p>Давай начнём: впиши свои деньги, и я разложу их на месяц по полочкам, с суммой на каждый день.</p><button onclick="tab('set')">Вписать деньги</button></div>`}
+  else{
+   const food=P.cats[0],todayLimit=Math.round(P.free/P.days/10)*10,ts=todaySpent();
+   const totalSp=monthExp().reduce((a,e)=>a+e.a,0);
+   h=`<h1>Мой месяц 🌸</h1>
+   <div class="card"><div class="mute">Свободно после обязательных платежей</div><div class="big">${fmt(P.free)}</div>
+   <p class="mute">Обязательно уходит ${fmt(P.fixed)} (квартира, коммуналка, связь).</p>
+   ${P.free<=0?'<div class="tip">⚠️ Обязательных платежей больше, чем денег. Загляни во вкладку «Советы»: там есть, что можно сделать.</div>':''}</div>
+   <div class="card"><h2>Сегодня можно потратить</h2><div class="big">${fmt(todayLimit)}</div>
+   <p class="mute">Уже потрачено сегодня: ${fmt(ts)} ${ts>todayLimit?'(чуть больше нормы, завтра тратим поменьше 🙂)':''}</p>
+   <div class="bar"><i class="${ts>todayLimit?'over':''}" style="width:${Math.min(100,todayLimit?ts/todayLimit*100:0)}%"></i></div></div>
+   <div class="card"><h2>Как я разложила деньги</h2>${P.cats.map(c=>{const s=spent(c.k),pc=c.sum?s/c.sum*100:0;return`<div class="cat"><b><span>${c.e} ${c.n}</span><span>${fmt(c.sum)}</span></b><div class="mute">${c.h} · по ${fmt(c.sum/P.days)} в день</div><div class="bar"><i class="${pc>100?'over':''}" style="width:${Math.min(100,pc)}%"></i></div><div class="mute">Потрачено ${fmt(s)}${c.sum?', осталось '+fmt(Math.max(0,c.sum-s)):''}</div></div>`}).join('')}</div>
+   <p class="mute">Всего потрачено в этом месяце: ${fmt(totalSp)}</p>`;
+  }
+ }else if(T=='diary'){
+  const list=monthExp();
+  h=`<h1>Дневник расходов 📒</h1><div class="card"><label>Сколько потратила, ₽</label><input id="ea" type="number" inputmode="numeric" placeholder="например, 450">
+  <label>На что</label><select id="ec">${CATS.filter(c=>c.k!='save').map(c=>`<option value="${c.k}">${c.e} ${c.n}</option>`).join('')}</select>
+  <label>Заметка (по желанию)</label><input id="en" placeholder="например, Самокат">
+  <button onclick="addExp()">Записать трату</button></div>
+  <div class="card"><h2>Записи этого месяца</h2>${list.length?S.exp.map((e,i)=>{const c=CATS.find(x=>x.k==e.c);const x=new Date(e.d);if(x.getMonth()!=new Date().getMonth())return'';return`<div class="exp"><span>${c.e} ${e.n||c.n}<div class="mute">${x.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</div></span><span><b>${fmt(e.a)}</b> <a onclick="del(${i})" style="color:var(--mute)">✕</a></span></div>`}).join(''):'<p class="mute">Пока пусто. Записывай каждую трату, даже мелкую: так видно, куда уходят деньги.</p>'}</div>`;
+ }else if(T=='menu'){
+  const food=P.cats[0],per=P.inc?food.sum/P.days/Math.max(1,+S.people):0;
+  const tier=per<250?'Эконом':per<500?'Нормально':'Комфорт';
+  h=`<h1>Еда и меню 🍽️</h1><div class="card"><div class="mute">На еду в день на человека</div><div class="big">${P.inc?fmt(per):'—'}</div>
+  <p>${!P.inc?'Сначала впиши деньги во вкладке «Деньги».':tier=='Эконом'?'Режим «Эконом»: готовим дома, крупы, курица, сезонные овощи. Самокат только за мелочами.':tier=='Нормально'?'Режим «Нормально»: готовим дома, иногда добавляем рыбу, сыр, фрукты. Доставку берём 1–2 раза в неделю.':'Режим «Комфорт»: можно разнообразие, красную рыбу, ягоды и готовую еду 2–3 раза в неделю.'}</p></div>
+  <div class="card"><h2>Меню на неделю</h2><p class="mute">Завтрак · обед · ужин</p>${MENU.map((m,i)=>`<div class="exp" style="display:block"><b>${['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][i]}</b><div class="mute">${m.join(' · ')}</div></div>`).join('')}</div>
+  <div class="card"><h2>Что заказать в Самокате 🛵</h2><p class="mute">Список на неделю на одного, цены примерные. Заказывай один раз в неделю: так дешевле, чем по мелочи каждый день (на доставке и сервисном сборе экономится).</p>${LIST.map(l=>`<div class="exp"><span>${l[0]}</span><span>${l[1]}</span></div>`).join('')}<div class="tip">Ищи в Самокате раздел с акциями и товары собственной марки: они обычно дешевле. Для второго человека добавь примерно 70% к списку.</div></div>`;
+ }else if(T=='chat'){
+  h=`<h1>Помощник 🤖</h1><p class="mute">Спроси что угодно: как распределить деньги, что приготовить, сколько тратить в день. Муж видит эти сообщения.</p><div class="card">${S.chat.length?S.chat.map(m=>`<div class="tip" style="white-space:pre-wrap;${m.role=='user'?'background:var(--bg);text-align:right':''}">${esc(m.content)}</div>`).join(''):'<p class="mute">Например: «У меня 3000 на неделю, составь меню и список для Самоката».</p>'}${S.busy?'<p class="mute">Думаю…</p>':''}</div><div class="card"><input id="cm" placeholder="Напиши вопрос"><button onclick="send()">Отправить</button></div>`;
+ }else{
+  h=`<h1>Советы 💡</h1>
+  <div class="card"><h2>Не знаю, с чего начать</h2><p>1) Впиши деньги и обязательные платежи. 2) Каждый вечер записывай траты в дневник, это 30 секунд. 3) Утром смотри, сколько можно потратить сегодня.</p></div>
+  <div class="card"><h2>Деньги кончаются раньше срока</h2><p>• Заморозь покупки вещей на 2 недели: половина «надо» уйдёт сама.<br>• Бери продукты раз в неделю по списку.<br>• Кафе и доставку готовой еды ограничь суммой в «Радостях».<br>• Проверь подписки: часто есть ненужные.</p></div>
+  <div class="card"><h2>Осталось денег в конце месяца</h2><p>Переведи остаток в «Подушку»: пусть будет запас на 1–3 месяца расходов. Это даёт спокойствие.</p></div>
+  <div class="card"><h2>Правило 24 часов</h2><p>Хочется что-то купить не по плану? Положи в корзину и вернись завтра. Если всё ещё нужно, покупай из «Вещей» или «Радостей».</p></div>
+  <div class="card"><h2>Как установить приложение</h2><p>В Chrome нажми три точки → «Добавить на главный экран». Данные хранятся на этом телефоне.</p></div>
+  <button onclick="if(confirm('Удалить все записи?')){S.exp=[];save();render()}" style="background:var(--acc2);color:var(--ink)">Очистить дневник</button>`;
+ }
+ $('#app').innerHTML=h;window.scrollTo(0,0);
+}
+const API='';
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+S.busy=0;
+function ping(type,data){if(!S.code)return;fetch(API+'/api/event',{method:'POST',headers:{'Content-Type':'application/json','x-code':S.code},body:JSON.stringify({type,data,state:{income:S.income,rent:S.rent,comm:S.comm,other:S.other,people:S.people,exp:S.exp}})}).catch(()=>{})}
+async function login(){const c=$('#cd').value.trim();try{const r=await fetch(API+'/api/event',{method:'POST',headers:{'Content-Type':'application/json','x-code':c},body:JSON.stringify({type:'login',data:{}})});if(r.ok){S.code=c;save();render()}else $('#ce').textContent='Код не подошёл, проверь ещё раз.'}catch(e){$('#ce').textContent='Нет связи с интернетом.'}}
+async function send(){const i=$('#cm'),t=i.value.trim();if(!t)return;S.chat.push({role:'user',content:t});S.chat=S.chat.slice(-20);S.busy=1;render();let rp='';try{const P=plan();const r=await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-code':S.code},body:JSON.stringify({messages:S.chat,context:{income:P.inc,fixed:P.fixed,free:P.free,daysLeft:P.left,people:S.people,today:todaySpent(),cats:P.cats.map(c=>({n:c.n,plan:c.sum,spent:spent(c.k)}))}})});rp=(await r.json()).reply}catch(e){}S.chat.push({role:'assistant',content:rp||'Не получилось ответить, попробуй ещё раз.'});S.busy=0;save();render()}
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
